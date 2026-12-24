@@ -1,0 +1,36 @@
+# Dependencies & build output
+node_modules/
+dist/
+dist-ssr/
+coverage/
+.vite/
+*.local
+
+# Logs & OS files
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel/
+
+# Capacitor / Android local artifacts (when added in M1+)
+android/local.properties
+android/.gradle/
+android/app/build/
+android/build/
+*.jks
+*.keystore
+
+# Local database exports & private backups
+*.db
+*.sqlite
+*.sqlite3
+smart-split-bills-*.json
