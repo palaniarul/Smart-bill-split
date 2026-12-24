@@ -35,3 +35,18 @@ All notable changes and milestone transitions are documented here. Format follow
 - Corrected premature "Approved" labels on `ASSUMP-001`–`ASSUMP-007`: restored all of `ASSUMP-001`–`ASSUMP-008` as **Recommended Assumptions** (not confirmed requirements) pending explicit owner sign-off (`OD-004`).
 - Re-opened `OD-004` explicitly in `docs/DECISIONS_AND_ASSUMPTIONS.md`, prioritizing financial rules (`ASSUMP-001`, `ASSUMP-002`, `ASSUMP-004`, `ASSUMP-006`) before M3/M4.
 - Kept original `docs/reports/M0_DOCUMENTATION_BASELINE_REPORT.md` unedited and added `docs/reports/M0_CORRECTION_REVIEW_REPORT.md`.
+
+### Closed — M0 Formal Sign-Off — 2026-12-24
+- Owner formally closed **M0** and approved **`ASSUMP-001`–`ASSUMP-008`** as baseline policies (`OD-004` resolved).
+- Preserved all prior M0 reports unchanged.
+
+### Added — M1 (Application Foundation) — 2026-12-24
+- React 19 + strict TypeScript 5.8 + Vite 6 + Tailwind CSS v4 project setup (`package.json`, `tsconfig*.json`, `vite.config.ts`, `vitest.config.ts`, `eslint.config.js`, `.prettierrc.json`).
+- Vercel SPA & service-worker header config (`vercel.json`) and Capacitor Android packaging config (`capacitor.config.ts`, `webDir: 'dist'`).
+- Minimal zero-dependency PWA manifest (`public/manifest.webmanifest`), vector icon (`public/icon.svg`), and production-only app-shell service worker (`public/sw.js`).
+- Pure domain foundation (`src/domain/entities/types.ts`, `src/domain/validation/guards.ts`) isolated via ESLint `no-restricted-imports`.
+- Dexie v1 database schema (`src/data/database/schema.ts`), additive migration log, default category seeding, repository interfaces (`src/data/repositories/interfaces.ts`), and minimal M1 implementations (`CategoryRepository`, `DatabaseHealthRepository`).
+- Responsive `AppShell` (desktop rail + mobile 6-route bottom bar), explicit local-only storage disclaimer, live DB health diagnostics card, hash routing with 404 Not Found recovery, and `ErrorBoundary`.
+- Automated M1 tests (`tests/unit/guards.test.ts`, `tests/integration/database.test.ts`, `tests/unit/appShell.test.tsx` — 16/16 passing) and activated full CI pipeline (`.github/workflows/ci.yml`).
+- Saved M1 report at `docs/reports/M1_APPLICATION_FOUNDATION_REPORT.md`.
+- No M2+ features (trips/friends/expenses/settlements/financial calculations) implemented.

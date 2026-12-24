@@ -4,9 +4,9 @@
 
 Smart Split Bills is a trip-based, offline-first shared-expense manager where one trip manager tracks trips, friends, expenses, settlements, reports, and manual backups for a group. Friends do not require accounts or logins in the MVP.
 
-> **Current Status:** `M0 — Web-First Documentation and Project Baseline`  
-> **Approved Architecture (`OD-001`):** Option B — Web-first **React + TypeScript + Vite + Tailwind CSS + PWA + Dexie (IndexedDB) + Vitest**, deployed to **Vercel**, with **Capacitor** for future Android packaging.  
-> **Scope Gate:** No M1+ application code (`package.json`, `src/`, `android/`) has been created yet.
+> **Current Status:** `M0 — Closed (2026-12-24)` | `M1 — Application Foundation Complete (Awaiting Review)`  
+> **Approved Architecture (`OD-001`):** Option B — Web-first **React + TypeScript (strict) + Vite + Tailwind CSS v4 + PWA + Dexie (IndexedDB) + Vitest + ESLint + Prettier**, deployed to **Vercel**, with **Capacitor** config for future Android packaging.  
+> **Scope Gate:** Foundation only — no M2+ trip/friend/expense/settlement CRUD or financial calculation engines yet.
 
 ---
 
@@ -42,15 +42,30 @@ Smart Split Bills is a trip-based, offline-first shared-expense manager where on
 | [docs/schemas/backup-format-v1.schema.json](docs/schemas/backup-format-v1.schema.json) | Draft 2020-12 JSON Schema for v1 manual backups |
 | [docs/reports/REPORT_TEMPLATE.md](docs/reports/REPORT_TEMPLATE.md) | Standardized 25-section milestone report template |
 | [docs/reports/M0_ANDROID_TEMPLATE_BASELINE_REPORT.md](docs/reports/M0_ANDROID_TEMPLATE_BASELINE_REPORT.md) | Archived historical report from the preserved Android template workspace |
-| [docs/reports/M0_DOCUMENTATION_BASELINE_REPORT.md](docs/reports/M0_DOCUMENTATION_BASELINE_REPORT.md) | Web-first M0 documentation baseline report |
+| [docs/reports/M0_DOCUMENTATION_BASELINE_REPORT.md](docs/reports/M0_DOCUMENTATION_BASELINE_REPORT.md) | Web-first M0 documentation baseline report (preserved) |
+| [docs/reports/M0_CORRECTION_REVIEW_REPORT.md](docs/reports/M0_CORRECTION_REVIEW_REPORT.md) | M0 independent review correction report (preserved) |
+| [docs/reports/M1_APPLICATION_FOUNDATION_REPORT.md](docs/reports/M1_APPLICATION_FOUNDATION_REPORT.md) | M1 application foundation report |
 
 ---
 
-## Verification Commands (M0)
+## Verification Commands (M1)
 
 ```bash
-# Validate M0 files, internal links, Draft 2020-12 backup schema, and semantic rules
-python3 scripts/validate-docs-and-schema.py
+# Strict TypeScript check
+npm run typecheck
+
+# ESLint (incl. src/domain import isolation) & Prettier check
+npm run lint
+npm run format:check
+
+# Vitest unit, fake-indexeddb integration & UI tests
+npm test
+
+# Production Vite build (dist/)
+npm run build
+
+# Validate docs, internal links & Draft 2020-12 backup schema
+npm run validate:docs
 
 # Validate shell hook and safe push script syntax
 bash -n .githooks/post-commit && bash -n scripts/safe-commit-push.sh

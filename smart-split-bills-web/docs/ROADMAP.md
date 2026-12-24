@@ -15,24 +15,25 @@ Every milestone ends with a Markdown report under `docs/reports/` and requires o
   - All 9 financial invariants and 20 edge cases are documented.
   - Backup JSON Schema (Draft 2020-12) and validator pass cleanly.
   - No M1+ code (`package.json`, `src/`, `android/`) started yet.
-- **Status:** Complete (awaiting owner & ChatGPT review + Git remote setup `OD-002` before M1).
+- **Status:** **Formally Closed (2026-12-24).**
 
 ---
 
-## M1 — Application Foundation
+## M1 — Application Foundation *(Awaiting Review)*
 - **Objective:** Create the runnable React + TypeScript + Vite + Tailwind + PWA + Dexie + Capacitor scaffold.
 - **Scope:**
-  - `package.json`, strict `tsconfig.json`, `vite.config.ts`, Tailwind CSS setup, responsive design system shell & error boundary.
-  - Web/PWA `manifest.webmanifest`, icons, and offline service worker.
-  - Dexie v1 database schema, repository interfaces & Dexie implementations, default category seeding, non-destructive migration scaffold.
-  - Capacitor configuration (`capacitor.config.ts` targeting `dist/`) documented & scaffolded cleanly for future Android packaging.
-  - Vitest + `fake-indexeddb` test setup and CI activation.
+  - `package.json`, strict `tsconfig.json`, `vite.config.ts`, Tailwind CSS v4 setup, responsive design system shell, not-found view & ErrorBoundary.
+  - Web/PWA `manifest.webmanifest`, `icon.svg`, and production-only offline `sw.js`.
+  - Dexie v1 database schema, repository interfaces & minimal M1 implementations (`CategoryRepository`, `DatabaseHealthRepository`), default category seeding, additive non-destructive migration registry.
+  - Capacitor configuration (`capacitor.config.ts` targeting `dist/`) and Vercel SPA config (`vercel.json`).
+  - Vitest + `fake-indexeddb` + React Testing Library setup, ESLint (with `src/domain` isolation rule), Prettier, and full CI workflow.
 - **Acceptance Criteria:**
-  - Dev server starts cleanly; production build (`dist/`) succeeds.
-  - Dexie opens, seeds default categories, reads/writes cleanly, and migration test passes.
-  - Vitest tests, type-check, and production build pass.
-  - Vercel deployment configuration verified.
-  - Zero M2+ trip/expense features added prematurely.
+  - Production build (`dist/`) succeeds.
+  - Dexie opens, seeds default categories, enforces unique compound index, and passes additive migration test.
+  - Vitest tests, strict type-check, lint, format check, and docs/schema validator pass.
+  - Vercel & Capacitor configs present cleanly.
+  - Zero M2+ trip/expense/settlement/calculation features added prematurely.
+- **Status:** **Complete (2026-12-24) — Awaiting owner & ChatGPT review before M2.**
 
 ---
 

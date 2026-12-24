@@ -1,6 +1,6 @@
 # Financial Rules & Invariants — Smart Split Bills
 
-**Status:** M0 Corrected Baseline — **Recommended Assumptions Pending Explicit Owner Sign-Off (`OD-004`)**  
+**Status:** Owner-Approved Baseline Policies (M0 Formal Sign-Off — 2026-12-24)  
 **Priority:** CRITICAL — Zero tolerance for rounding drift, floating-point errors, or silent balance corruption.
 
 ---
@@ -9,10 +9,10 @@
 
 1. **Integer minor units only:** All monetary values in storage, domain calculations, and backup JSON are stored and computed as **safe integers** in the currency's minor unit.
    - For `INR` (exponent `2`): `₹125.50` → `12550` paise; `₹1.00` → `100` paise; `₹0.01` → `1` paisa.
-   - Safe integer range in TypeScript/JSON: strictly within `[-9007199254740991, 9007199254740991]`. Individual expense and settlement amounts are strictly `>= 1` and `<= 99999999999` paise (`≈ ₹99.99 crore`, `ASSUMP-004`, recommended).
+   - Safe integer range in TypeScript/JSON: strictly within `[-9007199254740991, 9007199254740991]`. Individual expense and settlement amounts are strictly `>= 1` and `<= 99999999999` paise (`≈ ₹99.99 crore`, `ASSUMP-004`, owner-approved). All aggregate and intermediate arithmetic must be independently validated with `Number.isSafeInteger(...)`.
 2. **No floating-point arithmetic:** Never use floating-point division or multiplication on currency amounts during splitting, summing, or balance calculation. Use `Math.trunc` / `Math.floor` only on validated non-negative safe integers, and guard every sum with `Number.isSafeInteger(...)`.
 3. **Input parsing:** Convert decimal user input strings (e.g., `"125.5"`, `"125.50"`, `"125"`) to minor units using exact string parsing (integer part × `10^exponent` + right-padded fractional part). Reject inputs with more fractional digits than the currency supports (e.g., `"10.125"` for `INR`).
-4. **Single currency per trip (MVP):** Every expense and settlement within a trip must use the trip's `currencyCode`. Default trip currency is `INR` (ISO 4217, `ASSUMP-006`, recommended). Cross-currency FX is deferred to M8+.
+4. **Single currency per trip (MVP):** Every expense and settlement within a trip must use the trip's `currencyCode`. Default trip currency is `INR` (ISO 4217, `ASSUMP-006`, owner-approved). Cross-currency FX is deferred to M8+.
 
 ---
 
@@ -55,7 +55,7 @@ Given `totalAmountMinor` ($T > 0$) and a non-empty list of unique participant `f
 
 1. Base share: $q = \lfloor T / n \rfloor$ (integer floor division).
 2. Remainder: $r = T - (q \times n)$, where $0 \le r < n$.
-3. **Deterministic remainder policy (`ASSUMP-001` — recommended, pending `OD-004`):**
+3. **Deterministic remainder policy (`ASSUMP-001` — owner-approved 2026-12-24):**
    - Sort unique participants by **`friendId` ascending** using deterministic code-unit comparison (`a < b ? -1 : a > b ? 1 : 0` — never `localeCompare`).
    - Assign `q + 1` minor units to the first `r` participants.
    - Assign `q` minor units to the remaining `n - r` participants.
@@ -70,7 +70,7 @@ Given `totalAmountMinor` ($T > 0$) and user-entered participant shares $(f_i, s_
 
 1. Reject duplicate `friendId` entries.
 2. Reject empty participant list ($n = 0$).
-3. Reject zero or negative shares (`s_i <= 0`; `ASSUMP-002` — recommended, pending `OD-004`). If a friend owes nothing, uncheck them as a participant.
+3. Reject zero or negative shares (`s_i <= 0`; `ASSUMP-002` — owner-approved 2026-12-24). If a friend owes nothing, uncheck them as a participant.
 4. Require exact equality: $\sum_{i=1}^{n} s_i = T$.
 5. **Reject mismatches.** Even a `1` minor-unit difference (`10000` vs `10001`) is rejected with an explicit delta message (`+₹0.01` over / `−₹0.01` remaining). **Never silently adjust user-entered amounts.**
 
