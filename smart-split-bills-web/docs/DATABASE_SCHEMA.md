@@ -98,7 +98,7 @@ Dexie index spec: `'id, expenseId, friendId, &[expenseId+friendId]'`
 | `id` | `string` (UUID v4) | No | Primary Key |
 | `expenseId` | `string` (UUID v4) | No | Must exist in `expenses` |
 | `friendId` | `string` (UUID v4) | No | Must exist in `friends` **with same `tripId` as expense** |
-| `shareAmountMinor` | `number` (safe int) | No | `1 <= shareAmountMinor <= 99999999999` (`ASSUMP-002` approved) |
+| `shareAmountMinor` | `number` (safe int) | No | `1 <= shareAmountMinor <= 99999999999` (`ASSUMP-002` recommended, pending `OD-004`) |
 
 Unique compound index `&[expenseId+friendId]` prevents duplicate participant rows for the same expense.
 
@@ -117,7 +117,7 @@ Dexie index spec: `'id, tripId, fromFriendId, toFriendId, settlementDate, delete
 | `paymentMethod` | `'UPI' \| 'CASH' \| 'BANK_TRANSFER' \| 'CARD' \| 'OTHER'` | Yes | Optional |
 | `reference` | `string` | Yes | Optional UTR / receipt ref (max 100 chars) |
 | `notes` | `string` | Yes | Optional (max 1000 chars) |
-| `status` | `'RECORDED'` | No | Single allowed MVP value (`ASSUMP-003` approved) |
+| `status` | `'RECORDED'` | No | Single allowed MVP value (`ASSUMP-003` recommended, pending `OD-004`) |
 | `createdAt` | `string` (ISO-8601 UTC) | No | Audit creation timestamp |
 | `updatedAt` | `string` (ISO-8601 UTC) | No | Audit update timestamp |
 | `deletedAt` | `string` (ISO-8601 UTC) | Yes | Soft delete timestamp (`null` = active) |

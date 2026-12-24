@@ -32,6 +32,6 @@ All notable changes and milestone transitions are documented here. Format follow
 
 ### Notes
 - No M1+ application code, database entities, UI screens, or Gradle dependency changes were made during M0.
-- Critical stack mismatch (`OD-001`) documented: current workspace is native Android Kotlin/Jetpack Compose/Room, not React/TS/Vite/Capacitor/Dexie.
-- Owner selected the recommended best overall choice (**Option B:** Web-first React + TypeScript + Vite + Tailwind + Dexie + Capacitor) provisionally, noting the separate *Crease Scorecard* project is not visible in this workspace. All existing Android template files remain preserved; Option B requires a Web/Capacitor project outside this Android-only template (or explicit confirmation to run Option A here).
-- Git repository is not yet initialized in this workspace (`OD-002`).
+- Critical stack mismatch (`OD-001`) **RESOLVED**: Owner explicitly approved **Option B** (Web-first: React + TypeScript + Vite + Responsive Web + Vercel + Capacitor for future Android packaging + shared financial logic + offline-first local storage + versioned manual JSON backup/restore). The `/app/applet` Android-only workspace is preserved as a reference workspace and will not be deleted, overwritten, or destructively converted.
+- `ASSUMP-001` through `ASSUMP-008` remain recommended assumptions (not promoted to confirmed requirements) pending explicit sign-off (`OD-004`).
+- Git repository is not yet initialized in this workspace (`OD-002` remains OPEN).
