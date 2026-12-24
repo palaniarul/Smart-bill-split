@@ -1,0 +1,6 @@
+{
+  "name": "Smart Split Bills",
+  "description": "Trip-based shared expense manager with integer minor-unit accounting, independent payer and participants, settlements, and versioned JSON backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

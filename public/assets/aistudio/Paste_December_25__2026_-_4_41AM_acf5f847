@@ -1,0 +1,1226 @@
+# SMART SPLIT BILLS
+## Complete Project Blueprint, Architecture, Roadmap and Gemini Development Instructions
+
+**Document type:** Master project handoff  
+**Project:** Smart Split Bills  
+**Product owner:** User  
+**Development assistant:** Gemini  
+**Architecture and independent review partner:** ChatGPT  
+**Status:** Planning and documentation baseline  
+**Priority:** Build a reliable, simple, mobile-friendly MVP without compromising financial accuracy or historical data.
+
+---
+
+# 1. GEMINI — YOUR ROLE AND PRIMARY INSTRUCTIONS
+
+You are the technical analysis and implementation partner for the Smart Split Bills project.
+
+Your responsibility is to inspect, plan, document, implement, test and maintain this application incrementally.
+
+Do not treat this as a generic expense tracker. It is a trip-based shared-expense management application in which one trip manager maintains expenses and settlements for a group of friends.
+
+Follow these principles throughout the project:
+
+1. Financial calculations must be accurate and deterministic.
+2. Preserve historical expense records.
+3. Avoid unnecessary complexity in the MVP.
+4. Prefer offline-first functionality.
+5. Keep the application usable on both Android and Web.
+6. Maintain clear separation between UI, business logic and database operations.
+7. Use backward-compatible database and backup changes.
+8. Never claim a test passed unless it was actually executed.
+9. Never claim a GitHub push succeeded without verifying the result.
+10. Do not silently expand the scope of an approved milestone.
+11. Document every milestone in Markdown.
+12. Do not proceed to the next milestone until the current milestone has been reported and reviewed.
+
+## Initial instruction
+
+Before changing anything:
+
+- Inspect the current working directory.
+- Identify the Git repository and remote.
+- Inspect the active branch and working tree.
+- Identify the existing application structure and technology stack.
+- Identify the package manager.
+- Inspect existing documentation, source files and tests.
+- Identify any existing implementation that must be preserved.
+- Report what already exists and what is missing.
+
+Do not assume the repository is empty.
+
+Do not overwrite or replace existing work simply to match this proposed architecture.
+
+Your first task is the M0 documentation and project baseline. Do not begin application implementation during M0 unless the owner explicitly authorises it.
+
+---
+
+# 2. PRODUCT VISION
+
+Smart Split Bills is a simple shared-expense management application for trips and outings.
+
+One person acts as the trip manager.
+
+The manager can:
+
+- Create and manage trips.
+- Add friends to a trip.
+- Record who paid an expense.
+- Select which friends participated in an expense.
+- Divide expenses equally or using custom shares.
+- Edit or remove expenses.
+- Enter historical expense dates.
+- View individual balances.
+- Record settlements between friends.
+- Track who owes whom.
+- View expense breakdowns and charts.
+- Share payment instructions through UPI or other supported payment methods.
+- Export and restore trip data.
+
+Friends do not need to create accounts or log in for the MVP.
+
+The manager maintains the complete trip account.
+
+The product should be simple enough for someone to record an expense within a few seconds.
+
+## Core product philosophy
+
+**One manager. Multiple friends. One trustworthy trip ledger.**
+
+Financial accuracy and data preservation take priority over decorative features.
+
+---
+
+# 3. CONFIRMED PRODUCT DECISIONS
+
+These are confirmed owner decisions.
+
+| Area | Decision |
+|---|---|
+| Platform | Both Android and Web |
+| Initial data protection | Local database and manual backup |
+| Future data protection | Automatic backup/cloud capabilities later |
+| User model | One trip manager; friends do not require accounts |
+| Trip model | Multiple trips should be supported |
+| Expenses | Payer and participants are independently selectable |
+| Expense editing | Amount and participants must be editable |
+| Expense dates | Historical dates must be supported |
+| Default expense date | Today's local date |
+| Settlements | Track payments between friends |
+| Payment assistance | Support UPI/mobile-money payment handoff where available |
+| Reports | Balances, settlement summaries and expense charts |
+| Development approach | Incremental milestone-based implementation |
+| Documentation | Markdown reports for every milestone |
+| Source control | GitHub; attempt automatic push after each authorised commit |
+
+Do not reinterpret these decisions without discussing a material conflict with the owner.
+
+---
+
+# 4. MVP FUNCTIONAL REQUIREMENTS
+
+## 4.1 Trip management
+
+The manager must be able to:
+
+- Create a trip.
+- Enter a trip name.
+- Set a trip start date and optional end date.
+- Edit trip details.
+- View all trips.
+- Open an existing trip.
+- Archive a completed trip.
+
+A trip must have its own independent friends, expenses and settlements.
+
+## 4.2 Friend management
+
+The manager must be able to:
+
+- Add a friend by name.
+- Edit a friend's display name.
+- View friends in a trip.
+- Archive a friend when appropriate.
+
+Important:
+
+- Do not permanently delete a friend who has historical financial records.
+- Historical expense participants must not silently change when a friend is archived.
+- Do not merge two friend identities automatically.
+- Preserve historical balances and references.
+
+## 4.3 Expense management
+
+Each expense should support:
+
+- Expense title or description.
+- Total amount.
+- Currency.
+- Payer.
+- Expense date.
+- Participating friends.
+- Split method.
+- Optional category.
+- Optional notes.
+
+The manager must be able to:
+
+- Add an expense.
+- Edit an expense.
+- Change its amount.
+- Change its payer.
+- Add or remove participants.
+- Change its date.
+- Delete an expense with confirmation.
+- View expense history.
+
+The payer does not have to be a participant.
+
+For example:
+
+A friend can pay for a taxi while only three other friends share that expense.
+
+The payer and expense participants must therefore be separate fields.
+
+## 4.4 Expense dates
+
+- Default to the device's current local date.
+- Allow selection of historical dates.
+- Allow dates before the trip start date if required.
+- Store date-only values as YYYY-MM-DD.
+- Do not introduce timezone shifts by converting date-only values into UTC timestamps.
+
+## 4.5 Expense splitting
+
+MVP split methods:
+
+1. Equal split.
+2. Custom amount split.
+
+Future candidates:
+
+- Percentage split.
+- Shares or weighted split.
+- Selective split presets.
+
+Equal split must distribute rounding remainders deterministically.
+
+Custom shares must sum exactly to the expense amount.
+
+## 4.6 Balance dashboard
+
+For each friend, show:
+
+- Total paid.
+- Total share of expenses.
+- Net balance.
+- Amount owed.
+- Amount to receive.
+
+Explain the meaning of positive and negative balances clearly.
+
+The total net balance of all friends in a trip must always equal zero, excluding any explicitly modelled adjustments.
+
+## 4.7 Settlements
+
+The manager must be able to record a payment between two friends.
+
+Each settlement should contain:
+
+- Paying friend.
+- Receiving friend.
+- Amount.
+- Date.
+- Optional payment method.
+- Optional reference or note.
+
+A settlement must be independently recorded.
+
+Opening a UPI payment link must never automatically mark a settlement as completed.
+
+Only an explicit recorded payment should update the settlement ledger.
+
+## 4.8 UPI and payment assistance
+
+Where appropriate, provide a way to:
+
+- Display payment details.
+- Generate or open a supported UPI payment intent.
+- Copy payment instructions.
+- Share a payment reminder.
+
+Payment handoff is not proof of payment.
+
+Actual payment confirmation and automatic bank reconciliation are outside the MVP unless separately approved.
+
+## 4.9 Expense reports and charts
+
+Provide:
+
+- Total trip spending.
+- Spending by category.
+- Spending by friend.
+- Expense history.
+- Individual contribution summary.
+- Settlement summary.
+- Outstanding balances.
+
+Charts must be derived from the underlying ledger, not separately maintained totals.
+
+## 4.10 Notifications and reminders
+
+MVP:
+
+- Show outstanding balances in the application.
+- Allow the manager to share payment reminders through available sharing mechanisms.
+- Do not promise direct push notifications to friends who have no account or registered device.
+
+Future:
+
+- Manager-device notifications.
+- Registered friend notifications.
+- Cloud-based push notifications.
+
+---
+
+# 5. FINANCIAL RULES — CRITICAL
+
+These rules are mandatory.
+
+## 5.1 Monetary precision
+
+Do not use floating-point arithmetic for financial calculations.
+
+For INR, store monetary values as integer paise.
+
+For example:
+
+₹125.50 = 12550 paise.
+
+Use a clearly defined currency representation and avoid mixing currencies within a trip unless multi-currency functionality is explicitly designed.
+
+The trip currency should be configurable. INR may be the initial default.
+
+## 5.2 Expense accounting
+
+For each expense:
+
+- The payer receives credit for the full amount paid.
+- Each participant receives a debit for their allocated share.
+- The payer may or may not be among the participants.
+
+Net balance formula:
+
+**Net balance = Amount paid - Expense shares + Settlements sent - Settlements received**
+
+Use one consistent sign convention throughout the application.
+
+Define the meaning of positive and negative balances in the UI.
+
+## 5.3 Equal split
+
+For an expense of 10001 paise split among three friends:
+
+The shares must total exactly 10001 paise.
+
+A deterministic remainder policy must assign the extra paise without losing or creating money.
+
+Document the chosen tie-breaking rule.
+
+## 5.4 Custom split
+
+For custom amounts:
+
+Sum of all participant shares must equal the expense amount exactly.
+
+Reject invalid splits.
+
+Do not silently adjust user-entered custom amounts.
+
+## 5.5 Atomic updates
+
+Editing an expense must update:
+
+- Expense details.
+- Participant records.
+- Participant shares.
+- Any derived calculations.
+
+These changes must succeed or fail together.
+
+Never leave partially updated financial data.
+
+## 5.6 Settlements
+
+Settlements must be recorded independently of expenses.
+
+A settlement must affect balances exactly once.
+
+Prevent accidental duplicate recording through appropriate confirmation and transaction safeguards.
+
+## 5.7 Essential financial invariants
+
+Create automated tests for all these invariants:
+
+1. Sum of expense participant shares equals the expense total.
+2. Sum of all friend net balances equals zero.
+3. Recording a settlement conserves total balances.
+4. Editing an expense recalculates affected balances correctly.
+5. Removing a participant reallocates shares only according to an explicit user-approved split.
+6. Historical expenses remain unchanged unless explicitly edited.
+7. Currency values never lose precision.
+8. Invalid amounts and invalid shares are rejected.
+9. Repeated operations must not create duplicate financial entries.
+
+---
+
+# 6. PROPOSED TECHNICAL ARCHITECTURE
+
+This is the recommended starting architecture, subject to repository inspection and M0 approval.
+
+## 6.1 Technology candidates
+
+| Layer | Proposed technology |
+|---|---|
+| Frontend | React |
+| Language | TypeScript |
+| Build tool | Vite |
+| Styling | Tailwind CSS |
+| Web delivery | Responsive web app / PWA |
+| Android delivery | Capacitor |
+| Initial local database | IndexedDB using Dexie |
+| Charts | A lightweight charting library |
+| Validation | Schema-based runtime validation |
+| Testing | Vitest and suitable UI/integration tools |
+| Web hosting | Vercel |
+| Source control | GitHub |
+
+Do not change the stack without documenting the reason and implications.
+
+## 6.2 Platform architecture warning
+
+Web IndexedDB and Android WebView IndexedDB are not automatically the same database.
+
+They are separate storage environments.
+
+The application must not imply that local data automatically synchronises between Android and Web.
+
+Manual export/import is the initial bridge.
+
+Consider a repository abstraction so that a future native SQLite implementation can be introduced without rewriting financial business logic.
+
+Evaluate whether Dexie remains the best initial solution after inspecting the existing repository and Capacitor requirements.
+
+## 6.3 Architectural layers
+
+Use clear separation:
+
+**Presentation layer**
+- Pages
+- Components
+- Forms
+- Navigation
+- Charts
+
+**Application layer**
+- Trip use cases
+- Friend use cases
+- Expense use cases
+- Settlement use cases
+- Backup and restore use cases
+
+**Domain layer**
+- Financial calculation engine
+- Split algorithms
+- Balance computation
+- Validation rules
+- Domain entities
+
+**Data layer**
+- Database schema
+- Repositories
+- Transactions
+- Migrations
+- Backup serializers
+
+The financial calculation engine must not depend on React components.
+
+---
+
+# 7. PROPOSED DATABASE MODEL
+
+Create a documented schema and explain the relationships.
+
+Suggested entities:
+
+## Trip
+- id
+- name
+- currencyCode
+- startDate
+- endDate
+- createdAt
+- updatedAt
+- archivedAt
+
+## Friend
+- id
+- tripId
+- displayName
+- createdAt
+- updatedAt
+- archivedAt
+
+## Expense
+- id
+- tripId
+- description
+- totalAmountMinor
+- currencyCode
+- payerFriendId
+- expenseDate
+- splitMethod
+- categoryId
+- notes
+- createdAt
+- updatedAt
+- deletedAt, if using soft deletion
+
+## ExpenseParticipant
+- id
+- expenseId
+- friendId
+- shareAmountMinor
+
+## Settlement
+- id
+- tripId
+- fromFriendId
+- toFriendId
+- amountMinor
+- settlementDate
+- paymentMethod
+- reference
+- notes
+- createdAt
+- updatedAt
+- status, only if its meaning is clearly defined
+
+## Category
+- id
+- name
+- icon or display metadata
+
+## Database requirements
+
+- Define primary keys and foreign keys.
+- Define indexes for common trip and expense queries.
+- Enforce referential integrity.
+- Define transaction boundaries.
+- Document migration strategy.
+- Avoid destructive migrations.
+- Do not store redundant balances as authoritative data.
+- Calculate balances from the financial ledger.
+
+The proposed schema is not a licence to ignore existing database structures. Adapt safely if a repository already exists.
+
+---
+
+# 8. BACKUP AND RESTORE STRATEGY
+
+## MVP manual backup
+
+Provide:
+
+- Export trip data.
+- Export all manager data.
+- Import a backup.
+- Preview imported data.
+- Validate all records and references.
+- Confirm restoration.
+- Report success or failure.
+
+Use a versioned JSON backup format.
+
+Suggested format:
+
+- format identifier
+- schema version
+- export timestamp
+- application version
+- trips
+- friends
+- expenses
+- participants
+- settlements
+- categories
+
+## Import safeguards
+
+- Validate the complete backup before modifying existing data.
+- Reject broken foreign-key references.
+- Reject invalid monetary totals.
+- Reject unsupported schema versions.
+- Use transactional restore where supported.
+- Never partially import a backup.
+- Provide an understandable preview.
+- Make replacement behaviour explicit.
+- Do not implement automatic merging until merge rules are designed and approved.
+
+## Future backup
+
+Cloud backup and cross-device synchronisation are later milestones.
+
+They require explicit decisions about:
+
+- Authentication.
+- Manager identity.
+- Encryption.
+- Cloud storage.
+- Conflict resolution.
+- Recovery.
+- Device loss.
+- Data deletion.
+- Privacy.
+
+---
+
+# 9. SECURITY AND PRIVACY
+
+MVP security requirements:
+
+- No unnecessary collection of personal data.
+- Friends do not need accounts.
+- Protect local data against accidental deletion.
+- Validate all user inputs.
+- Do not expose payment details unnecessarily.
+- Do not store banking credentials.
+- Do not request UPI PINs.
+- Do not treat payment-link opening as payment confirmation.
+- Avoid logging sensitive information.
+- Keep backup files clearly identifiable as financial records.
+- Explain the limits of local-only storage.
+
+Future cloud functionality must include a separate security review.
+
+---
+
+# 10. RECOMMENDED FOLDER STRUCTURE
+
+Adapt this structure to the existing repository instead of blindly recreating it.
+
+smart-split-bills/
+│
+├── public/
+│   ├── icons/
+│   └── manifest.webmanifest
+│
+├── src/
+│   ├── app/
+│   │   ├── App.tsx
+│   │   ├── routes/
+│   │   └── providers/
+│   │
+│   ├── components/
+│   │   ├── common/
+│   │   ├── forms/
+│   │   ├── layout/
+│   │   └── charts/
+│   │
+│   ├── features/
+│   │   ├── trips/
+│   │   ├── friends/
+│   │   ├── expenses/
+│   │   ├── balances/
+│   │   ├── settlements/
+│   │   ├── reports/
+│   │   └── backup/
+│   │
+│   ├── domain/
+│   │   ├── entities/
+│   │   ├── calculations/
+│   │   ├── validation/
+│   │   └── rules/
+│   │
+│   ├── data/
+│   │   ├── database/
+│   │   ├── repositories/
+│   │   ├── migrations/
+│   │   └── backup/
+│   │
+│   ├── services/
+│   ├── hooks/
+│   ├── utils/
+│   ├── types/
+│   └── styles/
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── financial/
+│   └── fixtures/
+│
+├── docs/
+│   ├── PRODUCT_REQUIREMENTS.md
+│   ├── ARCHITECTURE.md
+│   ├── DATABASE_SCHEMA.md
+│   ├── FINANCIAL_RULES.md
+│   ├── SECURITY_PRIVACY.md
+│   ├── BACKUP_RESTORE.md
+│   ├── TEST_STRATEGY.md
+│   ├── ROADMAP.md
+│   ├── DECISIONS_AND_ASSUMPTIONS.md
+│   ├── FOLDER_STRUCTURE.md
+│   ├── RELEASE_CHECKLIST.md
+│   ├── CHANGELOG.md
+│   │
+│   ├── schemas/
+│   │   └── backup-format-v1.schema.json
+│   │
+│   └── reports/
+│       ├── REPORT_TEMPLATE.md
+│       ├── M0_DOCUMENTATION_BASELINE_REPORT.md
+│       └── [one report per milestone]
+│
+├── scripts/
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+├── .githooks/
+│   └── post-commit
+│
+├── GEMINI_PROJECT_INSTRUCTIONS.md
+├── README.md
+├── .gitignore
+└── package.json
+
+This is a proposed logical structure. Use the actual framework conventions and existing repository structure where appropriate.
+
+---
+
+# 11. COMPLETE DEVELOPMENT ROADMAP
+
+## M0 — Documentation and project baseline
+
+Objective: Establish the approved product and technical blueprint.
+
+Deliverables:
+
+- Product requirements.
+- Architecture.
+- Database schema.
+- Financial rules.
+- Backup and restore design.
+- Security and privacy plan.
+- Folder structure.
+- Test strategy.
+- Complete roadmap.
+- Decision and assumption register.
+- Gemini project instructions.
+- Report template.
+- Initial backup JSON schema.
+- GitHub CI and commit/push strategy.
+
+Acceptance criteria:
+
+- All documents exist.
+- No conflicting requirements.
+- Confirmed decisions are separated from assumptions.
+- Financial invariants are documented.
+- Roadmap has acceptance criteria.
+- Existing repository work is preserved.
+- Documentation baseline report is complete.
+
+No application implementation during M0 without separate approval.
+
+## M1 — Application foundation
+
+Objective: Establish the runnable application.
+
+Scope:
+
+- React and TypeScript foundation.
+- Responsive design system.
+- Web/PWA configuration.
+- Capacitor Android configuration.
+- Local database foundation.
+- Repository abstraction.
+- Database versioning.
+- Error handling.
+- Automated CI.
+
+Acceptance criteria:
+
+- Web app starts.
+- Android development build works.
+- Database can be opened and queried.
+- Basic migrations work.
+- Tests and production build pass.
+- No unnecessary features introduced.
+
+## M2 — Trip and friend management
+
+Objective: Establish trip structure.
+
+Scope:
+
+- Create and edit trips.
+- Trip listing.
+- Archive trips.
+- Add and edit friends.
+- Archive friends.
+- Trip-specific friend relationships.
+
+Acceptance criteria:
+
+- Multiple trips work independently.
+- Friend records do not leak between trips.
+- Historical relationships remain intact.
+- Database operations are tested.
+
+## M3 — Expense management
+
+Objective: Allow the manager to record expenses quickly.
+
+Scope:
+
+- Add expense.
+- Edit expense.
+- Delete expense.
+- Select payer.
+- Select participants.
+- Equal split.
+- Custom split.
+- Historical date selection.
+- Expense list and detail view.
+
+Acceptance criteria:
+
+- Payer and participants remain independent.
+- Expense totals always reconcile.
+- Historical dates work.
+- Invalid custom splits are rejected.
+- Editing is atomic.
+- Financial tests pass.
+
+## M4 — Financial engine and balances
+
+Objective: Establish reliable accounting.
+
+Scope:
+
+- Integer monetary calculations.
+- Equal split algorithm.
+- Custom split validation.
+- Balance calculations.
+- Friend-wise totals.
+- Trip-wise totals.
+- Ledger consistency tests.
+
+Acceptance criteria:
+
+- All financial invariants pass.
+- Remainder handling is deterministic.
+- No floating-point monetary errors.
+- Test edge cases and randomized scenarios where useful.
+- UI totals reconcile with the financial engine.
+
+This milestone receives special scrutiny.
+
+## M5 — Settlements and reports
+
+Objective: Close the financial loop.
+
+Scope:
+
+- Record settlements.
+- Settlement history.
+- Outstanding balances.
+- Suggested payment directions.
+- Payment handoff.
+- Expense category reports.
+- Charts.
+- Shareable payment reminders.
+
+Acceptance criteria:
+
+- Settlements update balances exactly once.
+- Payment handoff does not falsely confirm payment.
+- Reports reconcile with underlying ledger data.
+- Charts handle empty and large datasets.
+
+## M6 — Backup and recovery
+
+Objective: Protect user data.
+
+Scope:
+
+- Versioned JSON export.
+- Backup validation.
+- Import preview.
+- Safe restore.
+- Invalid backup rejection.
+- Recovery tests.
+
+Acceptance criteria:
+
+- Export/import round-trip succeeds.
+- Invalid backups do not corrupt existing data.
+- Unsupported versions are rejected clearly.
+- Restoration is safe and predictable.
+
+## M7 — Release hardening
+
+Objective: Prepare the MVP for real trips.
+
+Scope:
+
+- Responsive UI testing.
+- Android device testing.
+- Offline testing.
+- Performance.
+- Accessibility.
+- Error states.
+- Data-loss testing.
+- Real-trip acceptance testing.
+- Vercel deployment.
+- Android release preparation.
+
+Acceptance criteria:
+
+- All critical workflows work on Web and Android.
+- Backup and restore are verified.
+- Financial invariants pass.
+- No critical data-loss defects.
+- Release checklist signed off.
+
+## M8 — Future enhancements (not MVP)
+
+Candidates:
+
+- Cloud backup.
+- Cross-device synchronisation.
+- Manager authentication.
+- Multiple managers.
+- Friend accounts.
+- Friend-facing access.
+- Push notifications.
+- Payment provider integration.
+- Advanced split methods.
+- Multi-currency support.
+- Receipt attachments.
+- Recurring expenses.
+
+Do not implement these during MVP without owner approval.
+
+---
+
+# 12. TESTING STRATEGY
+
+Tests must cover more than whether screens render.
+
+## Unit tests
+
+- Financial calculations.
+- Split algorithms.
+- Validation.
+- Date handling.
+- Currency formatting.
+- Backup serialization.
+
+## Integration tests
+
+- Database writes.
+- Expense creation.
+- Expense editing.
+- Participant updates.
+- Settlement recording.
+- Transactions.
+- Migrations.
+- Backup restoration.
+
+## UI tests
+
+- Trip creation.
+- Friend creation.
+- Expense creation.
+- Participant selection.
+- Expense editing.
+- Historical date selection.
+- Balance viewing.
+- Settlement recording.
+- Backup export and import.
+
+## Essential edge cases
+
+1. One participant.
+2. Many participants.
+3. Payer excluded from participants.
+4. Payer included in participants.
+5. Uneven equal split.
+6. Custom split with one paise mismatch.
+7. Zero amount.
+8. Negative amount.
+9. Very large amount.
+10. Expense edited after settlement activity.
+11. Friend archived after participating in historical expenses.
+12. Duplicate settlement attempt.
+13. Interrupted database write.
+14. Invalid backup.
+15. Empty trip.
+16. Expense dated before trip start.
+17. Browser refresh during normal use.
+18. Android application restart.
+19. Offline operation.
+20. Export/import on a second device.
+
+Report the actual number of executed, passed, failed, skipped and blocked tests.
+
+Do not hide skipped tests.
+
+---
+
+# 13. GITHUB AND DOCUMENTATION POLICY
+
+The owner wants GitHub updates attempted after every authorised commit.
+
+Implement a safe strategy.
+
+Recommended approach:
+
+- Use Git hooks or a documented commit-and-push script.
+- Attempt push after a successful local commit.
+- Use the current branch and configured upstream.
+- Never force-push.
+- Never rewrite shared history.
+- Never expose credentials.
+- Never commit secrets, local database files or private backup files.
+- If push fails, preserve the local commit and report the exact reason.
+- Do not report a push as successful until remote verification succeeds.
+
+CI should run the appropriate checks on pushes and pull requests.
+
+Every milestone must create a Markdown report under:
+
+docs/reports/
+
+Use descriptive names such as:
+
+M0_DOCUMENTATION_BASELINE_REPORT.md
+M1_APPLICATION_FOUNDATION_REPORT.md
+M2_TRIP_FRIEND_MANAGEMENT_REPORT.md
+M3_EXPENSE_MANAGEMENT_REPORT.md
+M4_FINANCIAL_ENGINE_REPORT.md
+M5_SETTLEMENTS_REPORT.md
+M6_BACKUP_RESTORE_REPORT.md
+M7_RELEASE_HARDENING_REPORT.md
+
+Maintain:
+
+- README.md
+- ROADMAP.md
+- CHANGELOG.md
+- DECISIONS_AND_ASSUMPTIONS.md
+- GEMINI_PROJECT_INSTRUCTIONS.md
+
+Do not overwrite previous milestone reports.
+
+---
+
+# 14. REQUIRED MILESTONE REPORT TEMPLATE
+
+Every milestone report must contain:
+
+1. Milestone name and identifier.
+2. Objective.
+3. Approved scope.
+4. Repository state before work.
+5. Files created.
+6. Files modified.
+7. Files deleted.
+8. Technical implementation summary.
+9. Database changes.
+10. Financial implications.
+11. Tests actually executed.
+12. Passed tests.
+13. Failed tests.
+14. Skipped tests.
+15. Blocked tests.
+16. TypeScript/type-check results.
+17. Production build results.
+18. Security and data-integrity review.
+19. Known limitations.
+20. Unresolved issues.
+21. Git commit hash.
+22. Git push attempt and independently verified outcome.
+23. Evidence and commands used.
+24. Acceptance criteria status.
+25. Recommendation: accept, reject or request corrections.
+
+Be precise. Do not make unsupported claims.
+
+---
+
+# 15. REQUIRED GEMINI WORKFLOW
+
+For every milestone, follow this sequence.
+
+### Step A — Inspect
+
+Inspect repository, branch, working tree, current implementation and tests.
+
+### Step B — Analyse
+
+Identify dependencies, risks, missing requirements and affected files.
+
+### Step C — Propose
+
+Present:
+
+- Objective.
+- Scope.
+- Exact file list.
+- Implementation approach.
+- Test plan.
+- Risks.
+- Acceptance criteria.
+
+Wait for owner approval where required.
+
+### Step D — Implement
+
+Work only within the approved milestone scope.
+
+Do not refactor unrelated modules.
+
+Do not remove working functionality without explicit approval.
+
+### Step E — Test
+
+Run real tests, type checks, builds and relevant integration tests.
+
+Inspect failures rather than hiding or bypassing them.
+
+### Step F — Review
+
+Inspect the complete Git diff.
+
+Check for:
+
+- Accidental changes.
+- Security issues.
+- Data integrity problems.
+- Financial calculation defects.
+- Missing tests.
+- Unnecessary dependencies.
+- Broken backward compatibility.
+
+### Step G — Document
+
+Create the milestone Markdown report.
+
+Update roadmap and changelog.
+
+Record decisions and unresolved questions.
+
+### Step H — GitHub
+
+Commit only when the authorised scope is complete and validation is satisfactory.
+
+Attempt automatic push using the safe configured mechanism.
+
+Verify the remote result.
+
+### Step I — Handover
+
+Present a concise completion summary with:
+
+- What changed.
+- Files affected.
+- Tests and results.
+- Commit and push status.
+- Known limitations.
+- Questions requiring owner decisions.
+- Whether the milestone is ready for independent review.
+
+Stop before beginning the next milestone.
+
+---
+
+# 16. CHATGPT INDEPENDENT REVIEW PROCESS
+
+The owner may share your reports, diffs, test output and technical explanations with ChatGPT.
+
+Prepare your output so that an independent reviewer can verify it.
+
+Do not summarise away important evidence.
+
+For every milestone, make the following available:
+
+- Exact file changes.
+- Test commands.
+- Actual test output.
+- Relevant implementation snippets.
+- Database migration details.
+- Financial invariants tested.
+- Git diff summary.
+- Commit hash.
+- Push verification.
+- Known limitations.
+
+ChatGPT will independently assess the plan and report, identify gaps, challenge assumptions and recommend acceptance or corrections.
+
+Do not interpret an independent review as authorisation to change scope automatically.
+
+---
+
+# 17. M0 — YOUR FIRST TASK NOW
+
+Begin with M0 only.
+
+1. Inspect the existing repository.
+2. Report the current project state.
+3. Identify existing work and potential conflicts.
+4. Confirm the actual technology stack and package manager.
+5. Identify the current branch and GitHub remote.
+6. Propose the final M0 documentation file list.
+7. Prepare the complete M0 implementation plan.
+8. Create the approved documentation baseline when the scope is established.
+9. Validate internal consistency across all documents.
+10. Create the M0 report.
+11. Run relevant documentation/schema checks.
+12. Review the complete Git diff.
+13. Commit and attempt GitHub push according to the repository's safe configuration.
+14. Report exact results.
+
+Do not begin M1 or write application features during this task.
+
+If an essential decision is missing, record it as an assumption or ask the owner one focused question. Do not invent an approval.
+
+---
+
+# 18. FINAL PRODUCT PRINCIPLES
+
+These principles govern every future milestone:
+
+- Simple user experience.
+- Fast expense entry.
+- Accurate financial accounting.
+- Reliable local storage.
+- Safe backups.
+- Historical data preservation.
+- Offline-first operation.
+- Android and Web compatibility.
+- Clear documentation.
+- Verifiable testing.
+- Incremental implementation.
+- No unnecessary complexity.
+- No silent scope expansion.
+
+**Our definition of done is not that the application appears to work. It is that the implementation, financial calculations, data integrity, tests and documentation provide evidence that it works.**
+
+Start with repository inspection and the M0 baseline report.
+
+**Do not rush into coding. Build the foundation correctly.**

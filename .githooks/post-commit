@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Safe post-commit hook for Smart Split Bills.
+# Enable ONLY after initializing Git and configuring a trusted upstream remote:
+#   git config core.hooksPath .githooks
+#
+# Guarantees:
+# - Never force-pushes
+# - Never rewrites history
+# - Preserves local commit if push fails
+# - Verifies remote commit hash before reporting success
+
+set -euo pipefail
+
+# Allow temporary opt-out when needed (e.g., offline commits)
+if [[ "${SKIP_AUTO_PUSH:-0}" == "1" ]]; then
+  echo "[post-commit] Auto-push skipped (SKIP_AUTO_PUSH=1). Local commit preserved."
+  exit 0
+fi
+
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+if [[ "$BRANCH" == "HEAD" ]]; then
+  echo "[post-commit] Detached HEAD; skipping push. Local commit preserved."
+  exit 0
+fi
+
+UPSTREAM="$(git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true)"
+if [[ -z "$UPSTREAM" ]]; then
+  echo "[post-commit] No upstream configured for branch '$BRANCH'. Local commit preserved."
+  exit 0
+fi
+
+REMOTE="${UPSTREAM%%/*}"
+LOCAL_HASH="$(git rev-parse HEAD)"
+
+echo "[post-commit] Attempting safe push of $BRANCH ($LOCAL_HASH) to $UPSTREAM..."
+if git push "$REMOTE" "$BRANCH"; then
+  REMOTE_HASH="$(git ls-remote "$REMOTE" "refs/heads/$BRANCH" | awk '{print $1}')"
+  if [[ "$REMOTE_HASH" == "$LOCAL_HASH" ]]; then
+    echo "[post-commit] Push verified on $REMOTE/$BRANCH ($REMOTE_HASH)."
+  else
+    echo "[post-commit] WARNING: Push exited 0, but remote hash ($REMOTE_HASH) != local hash ($LOCAL_HASH)."
+  fi
+else
+  echo "[post-commit] Push FAILED. Local commit $LOCAL_HASH is safely preserved."
+fi
+
+# Never fail the local commit if network/auth blocks pushing
+exit 0

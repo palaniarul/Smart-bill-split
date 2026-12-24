@@ -1,0 +1,52 @@
+name: Smart Split Bills CI
+
+# NOTE (OD-001): Configured for the current native Android Kotlin/Compose/Gradle workspace.
+# If the owner switches to Option B (React/TS/Vite/Capacitor), replace the android-unit-tests
+# job with Node/Vitest/type-check/build steps.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  docs-and-schema:
+    name: Validate Docs & Backup Schema
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run docs and backup-format-v1 schema validation
+        run: python3 scripts/validate-docs-and-schema.py
+
+  android-checks:
+    name: Android Unit Tests & Debug Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run JVM & Robolectric unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Assemble debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
