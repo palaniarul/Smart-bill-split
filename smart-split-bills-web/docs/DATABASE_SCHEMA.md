@@ -1,8 +1,8 @@
 # Database Schema — Smart Split Bills (Dexie / IndexedDB)
 
-**Status:** M0 Baseline (Web-First Option B)  
+**Status:** M2 Schema v2 Active (Web-First Option B)  
 **Primary Storage Engine:** IndexedDB via **Dexie** behind repository interfaces (`src/data/repositories/`).  
-**Canonical Backup Schema:** [docs/schemas/backup-format-v1.schema.json](schemas/backup-format-v1.schema.json)
+**Canonical Backup Schema (v1 baseline):** [docs/schemas/backup-format-v1.schema.json](schemas/backup-format-v1.schema.json) *(see `OD-006` for `backup-format-v2` update before M6)*
 
 Balances and chart totals are **never stored as authoritative fields**. They are always derived deterministically from the ledger (`expenses`, `expenseParticipants`, `settlements`).
 
@@ -10,10 +10,10 @@ Balances and chart totals are **never stored as authoritative fields**. They are
 
 ---
 
-## 1. Entity Relationship Diagram
+## 1. Entity Relationship Diagram (Schema v2)
 
 ```text
-trips (1) ──────────< friends (N)
+trips (1) ──────────< tripFriends (N) >────────── (1) friends   [many-to-many; unique (tripId, friendId)]
 trips (1) ──────────< expenses (N)
 trips (1) ──────────< settlements (N)
 
@@ -27,36 +27,54 @@ friends (1) ────────< settlements (N)           [fromFriendId �
 friends (1) ────────< settlements (N)           [toFriendId — RESTRICT]
 ```
 
+**Why `tripFriends` (Schema v2)?** In M1 (v1), `friends.tripId` assumed a friend belonged to only one trip. M2 requires a single friend identity to participate across multiple trips without duplicating records or losing historical associations. Introducing the `tripFriends` join table with unique compound index `&[tripId+friendId]` cleanly separates global friend identity from per-trip membership while keeping legacy `friends.tripId` readable for lossless v1 migrations.
+
 ---
 
-## 2. Dexie Object Stores & Field Definitions (Schema v1)
+## 2. Dexie Object Stores & Field Definitions (Schema v2)
 
 ### 2.1 `trips`
-Dexie index spec: `'id, archivedAt, startDate, [archivedAt+startDate]'`
+Dexie v2 index spec: `'id, archivedAt, startDate, [archivedAt+startDate], currencyCode'`
 
 | Field | TS Type | Nullable | Constraints / Rules |
 |---|---|---|---|
 | `id` | `string` (UUID v4) | No | Primary Key |
 | `name` | `string` | No | Trimmed, 1–120 chars |
+| `description` | `string` | Yes | Added in v2; trimmed, max 500 chars |
 | `currencyCode` | `string` | No | Uppercase ISO 4217 3-letter code; default `'INR'` |
-| `startDate` | `string` (`YYYY-MM-DD`) | No | Valid Gregorian local date |
-| `endDate` | `string` (`YYYY-MM-DD`) | Yes | If set, `endDate >= startDate` |
+| `currencyExponent` | `number` (`0 \| 2 \| 3 \| 4`) | No | Added in v2; minor-unit decimals; default `2` |
+| `startDate` | `string` (`YYYY-MM-DD`) | Yes | Made nullable in v2; valid Gregorian local date |
+| `endDate` | `string` (`YYYY-MM-DD`) | Yes | If both set, `endDate >= startDate` |
 | `createdAt` | `string` (ISO-8601 UTC) | No | Audit creation timestamp |
 | `updatedAt` | `string` (ISO-8601 UTC) | No | Audit update timestamp |
-| `archivedAt` | `string` (ISO-8601 UTC) | Yes | `null` = active; non-null = archived |
+| `archivedAt` | `string` (ISO-8601 UTC) | Yes | Preserved column (`null` = active; trip archive/delete lifecycle deferred per `OD-007`) |
 
 ### 2.2 `friends`
-Dexie index spec: `'id, tripId, archivedAt, [tripId+archivedAt]'`
+Dexie v2 index spec: `'id, tripId, displayName, archivedAt, [tripId+archivedAt]'`
 
 | Field | TS Type | Nullable | Constraints / Rules |
 |---|---|---|---|
 | `id` | `string` (UUID v4) | No | Primary Key |
-| `tripId` | `string` (UUID v4) | No | Must exist in `trips` |
-| `displayName` | `string` | No | Trimmed, 1–80 chars |
-| `paymentHandle` | `string` | Yes | Optional UPI VPA / payment note (no credentials/PINs) |
+| `tripId` | `string` (UUID v4) | Yes (legacy) | Retained only on migrated v1 rows for lossless preservation; authoritative memberships live in `tripFriends` |
+| `displayName` | `string` | No | Trimmed, 1–80 chars (duplicates allowed with warning; never auto-merged) |
+| `paymentHandle` | `string` | Yes | Optional UPI VPA / payment note, max 120 chars (never credentials/PINs/OTPs) |
 | `createdAt` | `string` (ISO-8601 UTC) | No | Audit creation timestamp |
 | `updatedAt` | `string` (ISO-8601 UTC) | No | Audit update timestamp |
-| `archivedAt` | `string` (ISO-8601 UTC) | Yes | `null` = active; non-null = archived (preserves all history) |
+| `archivedAt` | `string` (ISO-8601 UTC) | Yes | `null` = active; non-null = archived (preserved for history, blocked from new trip links) |
+
+### 2.2a `tripFriends` *(Added in Schema v2)*
+Dexie v2 index spec: `'id, tripId, friendId, &[tripId+friendId], [tripId+archivedAt]'`
+
+| Field | TS Type | Nullable | Constraints / Rules |
+|---|---|---|---|
+| `id` | `string` (UUID v4 or `tf_<friendId>` on v1 backfill) | No | Primary Key |
+| `tripId` | `string` (UUID v4) | No | Must exist in `trips` |
+| `friendId` | `string` (UUID v4) | No | Must exist in `friends` (must be active when creating a new link) |
+| `createdAt` | `string` (ISO-8601 UTC) | No | Audit creation timestamp |
+| `updatedAt` | `string` (ISO-8601 UTC) | No | Audit update timestamp |
+| `archivedAt` | `string` (ISO-8601 UTC) | Yes | Preserved link timestamp (`null` = active link) |
+
+Unique compound index `&[tripId+friendId]` prevents accidental duplicate trip–friend memberships.
 
 ### 2.3 `categories`
 Dexie index spec: `'id, sortOrder, isDefault'`

@@ -50,3 +50,17 @@ All notable changes and milestone transitions are documented here. Format follow
 - Automated M1 tests (`tests/unit/guards.test.ts`, `tests/integration/database.test.ts`, `tests/unit/appShell.test.tsx` — 16/16 passing) and activated full CI pipeline (`.github/workflows/ci.yml`).
 - Saved M1 report at `docs/reports/M1_APPLICATION_FOUNDATION_REPORT.md`.
 - No M2+ features (trips/friends/expenses/settlements/financial calculations) implemented.
+
+### Hardened — M1 Final Independent Review — 2026-12-24
+- Hardened `public/sw.js` caching policy (scoped `activate` cleanup, excluded `/api/*`, `*.json`, `/sw.js`, query strings, `no-store`/`private`).
+- Added migration rollback test and 5 service worker audit tests (`docs/reports/M1_FINAL_VERIFICATION_REPORT.md`).
+
+### Added — M2 (Trip and Friend Management) — 2026-12-24
+- Additive non-destructive Dexie schema **v2**: added `tripFriends` join store (`&[tripId+friendId]`), `Trip.description`, `Trip.currencyExponent`, nullable `Trip.startDate`, and idempotent v1 → v2 backfill preserving legacy `friends.tripId` and all v1 records.
+- Pure domain validation (`validateTripInput`, `validateFriendInput`, `isValidCurrencyExponent`, `isValidDateRange`, `looksLikeSensitiveCredential`, `findPotentialDuplicateFriends`).
+- Transactional `DexieTripRepository` and `DexieFriendRepository` with archive/restore retention (no friend hard-delete, no trip archive/delete lifecycle per `OD-007`).
+- Responsive mobile-friendly UI: Trips list, Trip detail, Create/Edit Trip form (`INR` / exponent `2` default), global Friends directory (Active/Archived tabs, trip badges), Add/Edit Friend form (privacy notice + duplicate warning), and accessible confirmation dialogs.
+- Hash routes `#/trips`, `#/trips/<tripId>`, and `#/friends`.
+- Comprehensive M2 unit, integration, migration, and UI tests.
+- Saved M2 report at `docs/reports/M2_TRIP_AND_FRIEND_MANAGEMENT_REPORT.md`.
+- No M3+ features (expenses, splitting, balances, settlements, charts, backup UI) implemented.

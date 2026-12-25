@@ -16,7 +16,8 @@ export const APP_ROUTES: readonly RouteDefinition[] = [
     label: 'Trips & Friends',
     shortLabel: 'Trips',
     milestone: 'M2',
-    description: 'Create independent trips and manage trip-scoped friends without accounts.',
+    description:
+      'Create independent trips with per-trip currency settings and manage shared friends without accounts.',
   },
   {
     key: 'expenses',
@@ -63,18 +64,48 @@ export const APP_ROUTES: readonly RouteDefinition[] = [
   },
 ] as const;
 
+export type TripsSubView =
+  | { readonly kind: 'trips' }
+  | { readonly kind: 'trip_detail'; readonly tripId: string }
+  | { readonly kind: 'friends' };
+
 export type ResolvedRoute =
-  | { readonly kind: 'matched'; readonly route: RouteDefinition }
+  | {
+      readonly kind: 'matched';
+      readonly route: RouteDefinition;
+      readonly subView?: TripsSubView;
+    }
   | { readonly kind: 'not_found'; readonly rawHash: string };
 
 export function resolveHashRoute(rawHash: string): ResolvedRoute {
   const normalized = rawHash.trim();
+  const defaultRoute = APP_ROUTES[0];
+
   if (normalized === '' || normalized === '#' || normalized === '#/') {
-    const defaultRoute = APP_ROUTES[0];
     if (defaultRoute) {
-      return { kind: 'matched', route: defaultRoute };
+      return { kind: 'matched', route: defaultRoute, subView: { kind: 'trips' } };
     }
   }
+
+  if (normalized === '#/trips' && defaultRoute) {
+    return { kind: 'matched', route: defaultRoute, subView: { kind: 'trips' } };
+  }
+
+  if (normalized === '#/friends' && defaultRoute) {
+    return { kind: 'matched', route: defaultRoute, subView: { kind: 'friends' } };
+  }
+
+  if (normalized.startsWith('#/trips/') && defaultRoute) {
+    const tripId = decodeURIComponent(normalized.slice('#/trips/'.length)).trim();
+    if (tripId.length > 0 && !tripId.includes('/')) {
+      return {
+        kind: 'matched',
+        route: defaultRoute,
+        subView: { kind: 'trip_detail', tripId },
+      };
+    }
+  }
+
   const matched = APP_ROUTES.find((route) => route.hash === normalized);
   if (matched) {
     return { kind: 'matched', route: matched };

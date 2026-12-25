@@ -8,10 +8,11 @@ import type { DatabaseHealthSnapshot } from '../../src/data/repositories/interfa
 
 const mockSnapshot: DatabaseHealthSnapshot = {
   databaseName: 'smart-split-bills-db',
-  schemaVersion: 1,
+  schemaVersion: 2,
   counts: {
     trips: 0,
     friends: 0,
+    tripFriends: 0,
     categories: 8,
     expenses: 0,
     expenseParticipants: 0,
@@ -23,9 +24,23 @@ function BrokenChild(): ReactNode {
   throw new Error('Synthetic render crash');
 }
 
-describe('M1 AppShell, navigation, 404, and ErrorBoundary', () => {
-  it('resolves known routes and flags unknown hashes as not_found', () => {
-    expect(resolveHashRoute('').kind).toBe('matched');
+describe('M1/M2 AppShell, navigation, 404, and ErrorBoundary', () => {
+  it('resolves primary, trip detail, friends, and unknown routes cleanly', () => {
+    expect(resolveHashRoute('')).toMatchObject({
+      kind: 'matched',
+      route: { key: 'trips' },
+      subView: { kind: 'trips' },
+    });
+    expect(resolveHashRoute('#/friends')).toMatchObject({
+      kind: 'matched',
+      route: { key: 'trips' },
+      subView: { kind: 'friends' },
+    });
+    expect(resolveHashRoute('#/trips/trip-abc')).toMatchObject({
+      kind: 'matched',
+      route: { key: 'trips' },
+      subView: { kind: 'trip_detail', tripId: 'trip-abc' },
+    });
     expect(resolveHashRoute('#/backup')).toMatchObject({
       kind: 'matched',
       route: { key: 'backup' },
@@ -36,19 +51,19 @@ describe('M1 AppShell, navigation, 404, and ErrorBoundary', () => {
     });
   });
 
-  it('renders local storage disclaimer and live database health snapshot', async () => {
+  it('renders local storage disclaimer and live v2 database health snapshot', async () => {
     const loader = vi.fn(async () => mockSnapshot);
     render(<AppShell loadHealthSnapshot={loader} initialHash="#/trips" />);
 
     expect(screen.getByRole('note')).toHaveTextContent(/do not automatically synchronize/i);
-    expect(await screen.findByText('v1')).toBeInTheDocument();
+    expect(await screen.findByText('v2')).toBeInTheDocument();
     expect(screen.getByText('8')).toBeInTheDocument();
     expect(loader).toHaveBeenCalledTimes(1);
   });
 
-  it('navigates between foundation routes cleanly', async () => {
+  it('navigates between primary routes cleanly', async () => {
     render(<AppShell loadHealthSnapshot={async () => mockSnapshot} initialHash="#/trips" />);
-    await screen.findByText('v1');
+    await screen.findByText('v2');
 
     const backupButtons = screen.getAllByRole('button', { name: /backup/i });
     const firstBackupBtn = backupButtons[0];
@@ -66,7 +81,7 @@ describe('M1 AppShell, navigation, 404, and ErrorBoundary', () => {
 
     expect(screen.getByRole('heading', { level: 2, name: /page not found/i })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /go to trips/i }));
-    expect(await screen.findByText('v1')).toBeInTheDocument();
+    expect(await screen.findByText('v2')).toBeInTheDocument();
   });
 
   it('displays database error cleanly when IndexedDB fails to open', async () => {

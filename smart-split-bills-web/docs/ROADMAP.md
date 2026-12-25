@@ -33,17 +33,19 @@ Every milestone ends with a Markdown report under `docs/reports/` and requires o
   - Vitest tests, strict type-check, lint, format check, and docs/schema validator pass.
   - Vercel & Capacitor configs present cleanly.
   - Zero M2+ trip/expense/settlement/calculation features added prematurely.
-- **Status:** **Complete (2026-12-24) — Awaiting owner & ChatGPT review before M2.**
+- **Status:** **Formally Accepted & Closed (2026-12-24).**
 
 ---
 
-## M2 — Trip and Friend Management
-- **Objective:** Manage multiple independent trips and trip-scoped friends.
-- **Scope:** Create/edit/list/open/archive trips; add/edit/list/archive friends; optional payment handle; empty-trip state; strict multi-trip isolation.
+## M2 — Trip and Friend Management *(Awaiting Review)*
+- **Objective:** Manage multiple independent trips with per-trip currency configuration and shared global friend identities across trips.
+- **Scope:** Create/edit/list/open trips (`INR` / exponent `2` default, configurable per trip, optional description & dates); add/edit/list/archive/restore friends; optional payment handle with privacy/credential guard; duplicate-name warning without auto-merging; many-to-many `tripFriends` join table (Dexie schema v2, additive v1 → v2 migration).
 - **Acceptance Criteria:**
-  - Multiple trips work independently with zero cross-trip friend leakage.
-  - Archiving a friend preserves historical relationships.
-  - Dexie CRUD & isolation tests pass.
+  - Multiple trips work independently with per-trip currency code and exponent.
+  - One friend identity can participate in multiple trips without duplicates.
+  - Archiving a friend preserves historical relationships and blocks new trip links.
+  - Non-destructive v1 → v2 migration and rollback tests pass.
+- **Status:** **Complete (2026-12-24) — Awaiting owner & ChatGPT review before M3.**
 
 ---
 

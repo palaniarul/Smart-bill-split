@@ -7,24 +7,59 @@ import type {
   Friend,
   Settlement,
   Trip,
+  TripFriend,
 } from '../../domain/entities/types';
+import type { FriendInput, TripInput } from '../../domain/validation/guards';
 
 /**
  * Pure persistence contracts separating domain/application logic from Dexie/IndexedDB.
  * Enables future migration to Capacitor native SQLite without rewriting domain logic.
- * Full CRUD implementations are scheduled across M2–M6.
+ * M2 implements TripRepository and FriendRepository (with TripFriend links).
+ * Expense, Settlement, and Backup implementations remain scheduled for M3–M6.
  */
+
+export class RepositoryValidationError extends Error {
+  constructor(
+    message: string,
+    public readonly fieldErrors: Readonly<Record<string, string>> = {},
+  ) {
+    super(message);
+    this.name = 'RepositoryValidationError';
+  }
+}
+
+export interface CreateTripResult {
+  readonly trip: Trip;
+}
 
 export interface TripRepository {
   getById(id: EntityId): Promise<Trip | undefined>;
   listAll(): Promise<readonly Trip[]>;
-  save(trip: Trip): Promise<void>;
+  create(input: TripInput): Promise<Trip>;
+  update(id: EntityId, input: TripInput): Promise<Trip>;
+}
+
+export interface FriendWithLink {
+  readonly friend: Friend;
+  readonly link: TripFriend;
+}
+
+export interface FriendListOptions {
+  readonly includeArchived?: boolean;
 }
 
 export interface FriendRepository {
   getById(id: EntityId): Promise<Friend | undefined>;
-  listByTrip(tripId: EntityId): Promise<readonly Friend[]>;
-  save(friend: Friend): Promise<void>;
+  listAll(options?: FriendListOptions): Promise<readonly Friend[]>;
+  listByTrip(tripId: EntityId, options?: FriendListOptions): Promise<readonly FriendWithLink[]>;
+  listTripsForFriend(friendId: EntityId): Promise<readonly Trip[]>;
+  listAllTripLinks(): Promise<readonly TripFriend[]>;
+  create(input: FriendInput): Promise<Friend>;
+  update(id: EntityId, input: FriendInput): Promise<Friend>;
+  archive(id: EntityId): Promise<Friend>;
+  restore(id: EntityId): Promise<Friend>;
+  addToTrip(tripId: EntityId, friendId: EntityId): Promise<TripFriend>;
+  createAndAddToTrip(tripId: EntityId, input: FriendInput): Promise<FriendWithLink>;
 }
 
 export interface CategoryRepository {
@@ -58,6 +93,7 @@ export interface BackupRepository {
 export interface DatabaseTableCounts {
   readonly trips: number;
   readonly friends: number;
+  readonly tripFriends: number;
   readonly categories: number;
   readonly expenses: number;
   readonly expenseParticipants: number;

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   ArrowLeftRight,
   BarChart3,
@@ -9,7 +9,12 @@ import {
   ShieldAlert,
   WalletCards,
 } from 'lucide-react';
-import type { DatabaseHealthSnapshot } from '../data/repositories/interfaces';
+import type {
+  DatabaseHealthSnapshot,
+  FriendRepository,
+  TripRepository,
+} from '../data/repositories/interfaces';
+import { TripsAndFriendsView } from '../features/trips/TripsAndFriendsView';
 import { APP_ROUTES, resolveHashRoute, type RouteDefinition, type RouteKey } from './routes';
 
 const ROUTE_ICONS: Readonly<Record<RouteKey, ReactNode>> = {
@@ -23,6 +28,8 @@ const ROUTE_ICONS: Readonly<Record<RouteKey, ReactNode>> = {
 
 export interface AppShellProps {
   readonly loadHealthSnapshot: () => Promise<DatabaseHealthSnapshot>;
+  readonly tripRepository?: TripRepository;
+  readonly friendRepository?: FriendRepository;
   readonly initialHash?: string;
 }
 
@@ -31,7 +38,12 @@ type DbStatus =
   | { readonly state: 'ready'; readonly snapshot: DatabaseHealthSnapshot }
   | { readonly state: 'error'; readonly message: string };
 
-export function AppShell({ loadHealthSnapshot, initialHash }: AppShellProps): ReactNode {
+export function AppShell({
+  loadHealthSnapshot,
+  tripRepository,
+  friendRepository,
+  initialHash,
+}: AppShellProps): ReactNode {
   const [hash, setHash] = useState<string>(() => initialHash ?? window.location.hash);
   const [dbStatus, setDbStatus] = useState<DbStatus>({ state: 'loading' });
 
@@ -40,6 +52,18 @@ export function AppShell({ loadHealthSnapshot, initialHash }: AppShellProps): Re
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  const refreshHealthSnapshot = useCallback((): void => {
+    void loadHealthSnapshot()
+      .then((snapshot) => {
+        setDbStatus({ state: 'ready', snapshot });
+      })
+      .catch((error: unknown) => {
+        const message =
+          error instanceof Error ? error.message : 'Unable to initialize local database.';
+        setDbStatus({ state: 'error', message });
+      });
+  }, [loadHealthSnapshot]);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,9 +87,13 @@ export function AppShell({ loadHealthSnapshot, initialHash }: AppShellProps): Re
 
   const resolved = resolveHashRoute(hash);
 
+  const navigateHash = (targetHash: string): void => {
+    window.location.hash = targetHash;
+    setHash(targetHash);
+  };
+
   const navigate = (route: RouteDefinition): void => {
-    window.location.hash = route.hash;
-    setHash(route.hash);
+    navigateHash(route.hash);
   };
 
   const activeKey: RouteKey | null = resolved.kind === 'matched' ? resolved.route.key : null;
@@ -80,7 +108,7 @@ export function AppShell({ loadHealthSnapshot, initialHash }: AppShellProps): Re
           </div>
           <div>
             <p className="text-sm font-semibold leading-tight text-slate-900">Smart Split Bills</p>
-            <p className="text-xs text-slate-500">M1 Foundation</p>
+            <p className="text-xs text-slate-500">M2 Trips &amp; Friends</p>
           </div>
         </div>
         <nav aria-label="Primary navigation" className="flex-1 space-y-1 p-3">
@@ -175,21 +203,34 @@ export function AppShell({ loadHealthSnapshot, initialHash }: AppShellProps): Re
             </section>
           ) : (
             <div className="space-y-6">
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-xl font-semibold text-slate-900">{resolved.route.label}</h2>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-                    Scheduled for {resolved.route.milestone}
-                  </span>
-                </div>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  {resolved.route.description}
-                </p>
-                <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
-                  <strong>M1 foundation scope:</strong> No trip, friend, expense, settlement, or
-                  financial calculation features are implemented yet.
-                </p>
-              </section>
+              {resolved.route.key === 'trips' && tripRepository && friendRepository ? (
+                <TripsAndFriendsView
+                  tripRepository={tripRepository}
+                  friendRepository={friendRepository}
+                  subView={resolved.subView ?? { kind: 'trips' }}
+                  onNavigateHash={navigateHash}
+                  onDataChanged={refreshHealthSnapshot}
+                />
+              ) : (
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xl font-semibold text-slate-900">{resolved.route.label}</h2>
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+                      Scheduled for {resolved.route.milestone}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    {resolved.route.description}
+                  </p>
+                  {resolved.route.key !== 'trips' && (
+                    <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
+                      <strong>Current scope (M2):</strong> Trip and friend management are active.
+                      Expenses, splitting, balances, settlements, charts, and backups arrive in
+                      M3–M6.
+                    </p>
+                  )}
+                </section>
+              )}
 
               {resolved.route.key === 'trips' && (
                 <section
@@ -199,7 +240,7 @@ export function AppShell({ loadHealthSnapshot, initialHash }: AppShellProps): Re
                   <div className="flex items-center gap-2">
                     <Database className="h-5 w-5 text-brand-700" aria-hidden="true" />
                     <h3 id="db-health-heading" className="text-base font-semibold text-slate-900">
-                      Local Database Foundation
+                      Local Database Status
                     </h3>
                   </div>
 
@@ -219,7 +260,7 @@ export function AppShell({ loadHealthSnapshot, initialHash }: AppShellProps): Re
                   )}
 
                   {dbStatus.state === 'ready' && (
-                    <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                       <div className="rounded-xl bg-slate-50 p-3">
                         <dt className="text-xs text-slate-500">Schema version</dt>
                         <dd className="mt-1 text-lg font-semibold text-slate-900">
@@ -242,6 +283,12 @@ export function AppShell({ loadHealthSnapshot, initialHash }: AppShellProps): Re
                         <dt className="text-xs text-slate-500">Friends</dt>
                         <dd className="mt-1 text-lg font-semibold text-slate-900">
                           {dbStatus.snapshot.counts.friends}
+                        </dd>
+                      </div>
+                      <div className="rounded-xl bg-slate-50 p-3">
+                        <dt className="text-xs text-slate-500">Trip–friend links</dt>
+                        <dd className="mt-1 text-lg font-semibold text-slate-900">
+                          {dbStatus.snapshot.counts.tripFriends}
                         </dd>
                       </div>
                       <div className="rounded-xl bg-slate-50 p-3">
