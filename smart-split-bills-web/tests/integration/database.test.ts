@@ -130,4 +130,41 @@ describe('M1 Dexie database foundation & migrations', () => {
     expect(v2.verno).toBe(2);
     v2.close();
   });
+
+  it('rolls back a failed v1 -> v2 migration without losing v1 records', async () => {
+    const dbName = nextDbName();
+    const v1 = createDatabase(dbName);
+    await v1.open();
+    await v1.trips.put({
+      id: 'trip-safe',
+      name: 'Coorg',
+      currencyCode: 'INR',
+      startDate: '2026-12-10',
+      endDate: null,
+      createdAt: '2026-12-10T00:00:00.000Z',
+      updatedAt: '2026-12-10T00:00:00.000Z',
+      archivedAt: null,
+    });
+    v1.close();
+
+    const failingV2 = new Dexie(dbName);
+    failingV2.version(1).stores(V1_STORES);
+    failingV2
+      .version(2)
+      .stores(V1_STORES)
+      .upgrade(async () => {
+        throw new Error('Simulated migration failure');
+      });
+
+    await expect(failingV2.open()).rejects.toThrow('Simulated migration failure');
+    failingV2.close();
+
+    // Reopening at v1 confirms schema version and historical record stayed intact.
+    const reopened = createDatabase(dbName);
+    await reopened.open();
+    expect(reopened.verno).toBe(1);
+    const intactTrip = await reopened.trips.get('trip-safe');
+    expect(intactTrip?.name).toBe('Coorg');
+    reopened.close();
+  });
 });
